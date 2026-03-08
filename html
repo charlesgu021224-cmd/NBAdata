@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NBA 数据中枢</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #edf3fb;
+      --panel: rgba(255, 255, 255, 0.8);
+      --panel-strong: rgba(255, 255, 255, 0.95);
+      --ink: #122035;
+      --muted: #63748d;
+      --line: #d8e4f1;
+      --brand: #0066d1;
+      --brand-soft: #d8ebff;
+      --mint: #0fb79b;
+      --danger: #cb1f2d;
+      --ok: #0f8a4d;
+      --shadow: 0 16px 40px rgba(18, 32, 53, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Sora", "Noto Sans SC", sans-serif;
+      background:
+        radial-gradient(950px 560px at 4% -12%, rgba(0, 102, 209, 0.2), transparent 60%),
+        radial-gradient(950px 560px at 100% 0%, rgba(15, 183, 155, 0.2), transparent 60%),
+        linear-gradient(170deg, #f7faff 0%, #edf3fb 38%, #e8f1fb 100%);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(18, 32, 53, 0.06) 0.8px, transparent 0.8px);
+      background-size: 4px 4px;
+      opacity: 0.18;
+      mix-blend-mode: multiply;
+    }
+
+    .wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px 18px 36px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.38rem, 2vw, 2.1rem);
+      letter-spacing: 0.01em;
+    }
+
+    .sub {
+      margin-top: 8px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      color: #fff;
+      font-weight: 600;
+      font-family: inherit;
+      background: linear-gradient(130deg, #0066d1, #2e86df);
+      box-shadow: 0 10px 20px rgba(0, 102, 209, 0.22);
+      transition: transform .18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      color: #1a3b60;
+      background: linear-gradient(130deg, #e7eef8, #dfeaf7);
+      box-shadow: none;
+    }
+
+    .tabs {
+      display: inline-flex;
+      gap: 8px;
+      border-radius: 14px;
+      padding: 6px;
+      border: 1px solid #d3e2f2;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(10px);
+      margin-bottom: 12px;
+    }
+
+    .tab {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      background: transparent;
+      color: #244569;
+      font-weight: 600;
+      box-shadow: none;
+    }
+
+    .tab.active {
+      color: #0b2a4e;
+      background: linear-gradient(130deg, #cfe4ff, #d9f4f0);
+      box-shadow: inset 0 0 0 1px rgba(0, 102, 209, 0.16);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1.65fr 1.05fr;
+      gap: 14px;
+    }
+
+    .card {
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      animation: rise .32s ease;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: var(--brand-soft);
+      color: #0a4e95;
+      font-size: 0.82rem;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+
+    .err {
+      color: var(--danger);
+      font-size: 0.88rem;
+      margin-top: 8px;
+    }
+
+    .ok {
+      color: var(--ok);
+      font-size: 0.88rem;
+    }
+
+    .games {
+      margin-top: 10px;
+      max-height: 70vh;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-right: 4px;
+    }
+
+    .game {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: var(--panel-strong);
+      cursor: pointer;
+      transition: .16s ease;
+    }
+
+    .game:hover {
+      border-color: #9dc3ea;
+      transform: translateY(-1px);
+    }
+
+    .game.active {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px rgba(0, 102, 209, 0.15);
+    }
+
+    .gh {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+      align-items: start;
+    }
+
+    .score {
+      margin-top: 8px;
+      font-weight: 700;
+      letter-spacing: .01em;
+    }
+
+    .hint {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .mid-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .teams {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .team {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel-strong);
+      padding: 10px;
+    }
+
+    .team h3 {
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+    }
+
+    .empty {
+      border: 1px dashed #b9cfe6;
+      border-radius: 12px;
+      background: #f7fbff;
+      padding: 18px 12px;
+      text-align: center;
+      color: #486181;
+      font-size: 0.9rem;
+    }
+
+    .table-wrap {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: auto;
+      max-height: 58vh;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      background: #fff;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid #edf2f8;
+      padding: 7px 6px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f8fbff;
+      color: #254464;
+    }
+
+    th:first-child,
+    td:first-child {
+      position: sticky;
+      left: 0;
+      text-align: left;
+      background: #fff;
+    }
+
+    .player {
+      cursor: pointer;
+    }
+
+    .player.active td {
+      background: #eaf4ff;
+    }
+
+    .chips {
+      margin-top: 8px;
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: var(--panel-strong);
+    }
+
+    .chip b {
+      display: block;
+      font-size: 1.03rem;
+      margin-bottom: 2px;
+    }
+
+    .chip span {
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.35;
+      display: block;
+    }
+
+    @media (max-width: 1140px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .teams {
+        grid-template-columns: 1fr;
+      }
+
+      .games,
+      .table-wrap {
+        max-height: 44vh;
+      }
+
+      .tabs {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .tab {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <section class="top">
+      <div>
+        <h1>NBA 数据中枢</h1>
+        <div class="sub" id="sub">加载中...</div>
+      </div>
+      <div class="btns">
+        <button id="refreshBtn">立即刷新</button>
+        <button id="retryBtn" class="secondary">重试失败请求</button>
+      </div>
+    </section>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="today">今日实时</button>
+      <button class="tab" data-tab="history">历史30天比分</button>
+      <button class="tab" data-tab="future">未来赛程</button>
+    </div>
+
+    <section class="grid">
+      <article class="card">
+        <h2 id="leftTitle">今日比赛</h2>
+        <div class="status"><span class="dot"></span><span id="liveTxt">等待数据</span></div>
+        <div class="meta" id="gamesMeta"></div>
+        <div class="err" id="gamesErr"></div>
+        <div class="games" id="games"></div>
+      </article>
+
+      <article class="card">
+        <div class="mid-head">
+          <h2 id="boxTitle">比赛球员数据</h2>
+          <div class="status"><span class="dot"></span><span id="boxStatus">未选择比赛</span></div>
+        </div>
+        <div class="err" id="boxErr"></div>
+        <div class="teams" id="teams"></div>
+      </article>
+
+      <article class="card">
+        <h2>球员赛季场均</h2>
+        <div id="seasonTitle">请先点击中间表格中的球员</div>
+        <div class="meta" id="seasonMeta"></div>
+        <div class="err" id="seasonErr"></div>
+        <div class="chips" id="seasonChips"></div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    const API = {
+      scoreboard: (dates = "") => `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard${dates ? `?dates=${dates}` : ""}`,
+      summary: (eventId) => `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${eventId}`,
+      playerStats: (athleteId) => `https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${athleteId}/stats`
+    };
+
+    const state = {
+      todayGames: [],
+      historyGames: [],
+      futureGames: [],
+      activeTab: "today",
+      selectedGameByTab: {
+        today: "",
+        history: "",
+        future: ""
+      },
+      selectedAthleteId: "",
+      errors: new Set(),
+      ranges: {
+        history: "",
+        future: ""
+      }
+    };
+
+    const el = {
+      sub: document.getElementById("sub"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      retryBtn: document.getElementById("retryBtn"),
+      tabs: document.getElementById("tabs"),
+      leftTitle: document.getElementById("leftTitle"),
+      liveTxt: document.getElementById("liveTxt"),
+      gamesMeta: document.getElementById("gamesMeta"),
+      gamesErr: document.getElementById("gamesErr"),
+      games: document.getElementById("games"),
+      boxTitle: document.getElementById("boxTitle"),
+      boxStatus: document.getElementById("boxStatus"),
+      boxErr: document.getElementById("boxErr"),
+      teams: document.getElementById("teams"),
+      seasonTitle: document.getElementById("seasonTitle"),
+      seasonMeta: document.getElementById("seasonMeta"),
+      seasonErr: document.getElementById("seasonErr"),
+      seasonChips: document.getElementById("seasonChips")
+    };
+
+    function pad(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function ymd(d) {
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+    }
+
+    function ymdCn(d) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function nowText() {
+      return new Date().toLocaleString("zh-CN", { hour12: false });
+    }
+
+    function safe(v, fallback = "-") {
+      return v === null || v === undefined || v === "" ? fallback : v;
+    }
+
+    function gameStatusText(gameLike) {
+      const name = gameLike?.status?.type?.name || "";
+      if (name === "STATUS_IN_PROGRESS") {
+        const p = gameLike?.status?.period ? `Q${gameLike.status.period}` : "";
+        const c = gameLike?.status?.displayClock || "";
+        return `进行中 ${p} ${c}`.trim();
+      }
+      if (name === "STATUS_FINAL") return "已结束";
+      return gameLike?.status?.type?.shortDetail || "未开始";
+    }
+
+    function isScheduled(gameLike) {
+      return gameLike?.status?.type?.name === "STATUS_SCHEDULED";
+    }
+
+    function getActiveGames() {
+      if (state.activeTab === "history") return state.historyGames;
+      if (state.activeTab === "future") return state.futureGames;
+      return state.todayGames;
+    }
+
+    function getSelectedGameId() {
+      return state.selectedGameByTab[state.activeTab] || "";
+    }
+
+    function getActiveErrorKey() {
+      if (state.activeTab === "history") return "scoreboard-history";
+      if (state.activeTab === "future") return "scoreboard-future";
+      return "scoreboard-today";
+    }
+
+    async function getJSON(url, key) {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) {
+        state.errors.add(key);
+        throw new Error(`HTTP ${res.status}`);
+      }
+      state.errors.delete(key);
+      return res.json();
+    }
+
+    function tabMetaText() {
+      if (state.activeTab === "history") {
+        return `近30天范围: ${state.ranges.history} | 场次: ${state.historyGames.length} | 最近刷新: ${nowText()}`;
+      }
+      if (state.activeTab === "future") {
+        return `未来14天范围: ${state.ranges.future} | 场次: ${state.futureGames.length} | 最近刷新: ${nowText()}`;
+      }
+      return `比赛日: ${ymdCn(new Date())} | 场次: ${state.todayGames.length} | 最近刷新: ${nowText()}`;
+    }
+
+    function tabTitle() {
+      if (state.activeTab === "history") return "历史30天比分";
+      if (state.activeTab === "future") return "未来赛程";
+      return "今日比赛";
+    }
+
+    function resetSeasonPanel() {
+      state.selectedAthleteId = "";
+      el.seasonTitle.textContent = "请先点击中间表格中的球员";
+      el.seasonMeta.textContent = "";
+      el.seasonErr.textContent = "";
+      el.seasonChips.innerHTML = "";
+    }
+
+    function renderGames() {
+      const games = getActiveGames();
+      const selectedGameId = getSelectedGameId();
+      el.games.innerHTML = "";
+      el.gamesMeta.textContent = tabMetaText();
+      el.leftTitle.textContent = tabTitle();
+
+      if (!games.length) {
+        el.games.innerHTML = '<div class="meta">当前范围暂无比赛数据。</div>';
+        return;
+      }
+
+      games.forEach((g) => {
+        const gameId = g.id;
+        const comp = g?.competitions?.[0];
+        const away = comp?.competitors?.find((c) => c.homeAway === "away");
+        const home = comp?.competitors?.find((c) => c.homeAway === "home");
+        const isFuture = state.activeTab === "future";
+
+        const item = document.createElement("div");
+        item.className = `game${selectedGameId === gameId ? " active" : ""}`;
+        item.innerHTML = `
+          <div class="gh">
+            <span>${safe(away?.team?.abbreviation)} @ ${safe(home?.team?.abbreviation)}</span>
+            <span class="meta">${gameStatusText(g)}</span>
+          </div>
+          <div class="score">${isFuture ? `${safe(away?.team?.displayName)} vs ${safe(home?.team?.displayName)}` : `${safe(away?.score, "0")} - ${safe(home?.score, "0")}`}</div>
+          <div class="hint">${safe(g.date ? new Date(g.date).toLocaleString("zh-CN", { hour12: false }) : "")}</div>
+        `;
+
+        item.addEventListener("click", () => selectGame(gameId));
+        el.games.appendChild(item);
+      });
+    }
+
+    function showNoBoxscore(message) {
+      el.teams.innerHTML = `<div class="empty">${message}</div>`;
+      el.boxStatus.textContent = "暂无";
+    }
+
+    function buildTeamTable(teamPack) {
+      const stat = teamPack?.statistics?.[0];
+      const labels = stat?.labels || [];
+      const athletes = stat?.athletes || [];
+      const teamName = teamPack?.team?.displayName || "球队";
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "team";
+
+      const headers = ["球员", ...labels].map((h) => `<th>${h}</th>`).join("");
+      const rows = athletes.map((a) => {
+        const aid = a?.athlete?.id || "";
+        const name = safe(a?.athlete?.displayName);
+        const cls = `player${state.selectedAthleteId === aid ? " active" : ""}`;
+        const cells = [name, ...(a?.stats || [])].map((v) => `<td>${safe(v)}</td>`).join("");
+        return `<tr class="${cls}" data-athlete-id="${aid}" data-athlete-name="${name}">${cells}</tr>`;
+      }).join("");
+
+      wrapper.innerHTML = `
+        <h3>${teamName}</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>${headers}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+
+      wrapper.querySelectorAll("tr.player").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const id = tr.dataset.athleteId;
+          const name = tr.dataset.athleteName;
+          if (id) loadSeasonAverages(id, name);
+        });
+      });
+
+      return wrapper;
+    }
+
+    async function loadAllScoreboards() {
+      el.gamesErr.textContent = "";
+      const today = new Date();
+      const historyStart = new Date(today);
+      historyStart.setDate(historyStart.getDate() - 30);
+      const futureEnd = new Date(today);
+      futureEnd.setDate(futureEnd.getDate() + 14);
+
+      const historyRange = `${ymd(historyStart)}-${ymd(today)}`;
+      const futureRange = `${ymd(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1))}-${ymd(futureEnd)}`;
+      state.ranges.history = `${ymdCn(historyStart)} 至 ${ymdCn(today)}`;
+      state.ranges.future = `${ymdCn(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1))} 至 ${ymdCn(futureEnd)}`;
+
+      try {
+        const [todayData, historyData, futureData] = await Promise.all([
+          getJSON(API.scoreboard(), "scoreboard-today"),
+          getJSON(API.scoreboard(historyRange), "scoreboard-history"),
+          getJSON(API.scoreboard(futureRange), "scoreboard-future")
+        ]);
+
+        state.todayGames = todayData?.events || [];
+        state.historyGames = historyData?.events || [];
+        state.futureGames = futureData?.events || [];
+
+        if (!state.selectedGameByTab.today && state.todayGames[0]?.id) state.selectedGameByTab.today = state.todayGames[0].id;
+        if (!state.selectedGameByTab.history && state.historyGames[0]?.id) state.selectedGameByTab.history = state.historyGames[0].id;
+        if (!state.selectedGameByTab.future && state.futureGames[0]?.id) state.selectedGameByTab.future = state.futureGames[0].id;
+
+        const hasLive = state.todayGames.some((g) => g?.status?.type?.name === "STATUS_IN_PROGRESS");
+        if (state.activeTab === "today") {
+          el.liveTxt.textContent = hasLive ? "今日有比赛进行中" : "今日当前无进行中比赛";
+        } else if (state.activeTab === "history") {
+          el.liveTxt.textContent = "历史比分（近30天）";
+        } else {
+          el.liveTxt.textContent = "未来赛程（14天）";
+        }
+
+        el.sub.textContent = "数据源: ESPN NBA 公共接口 | 包含今日实时、历史30天比分、未来14天对阵";
+
+        renderGames();
+        const selected = getSelectedGameId();
+        if (selected) await loadBoxscore(selected);
+      } catch (e) {
+        el.gamesErr.textContent = `比赛列表加载失败: ${e.message}`;
+      }
+    }
+
+    async function loadBoxscore(gameId) {
+      el.boxErr.textContent = "";
+      el.boxStatus.textContent = "加载中...";
+
+      const activeGames = getActiveGames();
+      const activeGame = activeGames.find((g) => g.id === gameId);
+      if (!activeGame) {
+        showNoBoxscore("未找到该比赛。请重新选择。");
+        return;
+      }
+
+      if (state.activeTab === "future" && isScheduled(activeGame)) {
+        const comp = activeGame?.competitions?.[0];
+        const away = comp?.competitors?.find((c) => c.homeAway === "away")?.team?.displayName;
+        const home = comp?.competitors?.find((c) => c.homeAway === "home")?.team?.displayName;
+        el.boxTitle.textContent = `${safe(away)} at ${safe(home)}`;
+        showNoBoxscore("未来比赛尚未开赛，暂无球员单场数据。可先查看左侧对阵和开赛时间。");
+        return;
+      }
+
+      try {
+        const data = await getJSON(API.summary(gameId), `summary-${gameId}`);
+        const competition = data?.header?.competitions?.[0];
+        const team0 = data?.boxscore?.players?.[0];
+        const team1 = data?.boxscore?.players?.[1];
+
+        el.boxTitle.textContent = competition?.shortName || "比赛球员数据";
+        el.boxStatus.textContent = gameStatusText(competition);
+        el.teams.innerHTML = "";
+
+        if (!team0 && !team1) {
+          showNoBoxscore("当前比赛暂无可展示的球员数据。请稍后刷新。");
+          return;
+        }
+
+        if (team0) el.teams.appendChild(buildTeamTable(team0));
+        if (team1) el.teams.appendChild(buildTeamTable(team1));
+      } catch (e) {
+        el.boxErr.textContent = `比赛详情加载失败: ${e.message}`;
+        el.boxStatus.textContent = "失败";
+      }
+    }
+
+    function pickAverages(data) {
+      const categories = data?.categories || [];
+      return categories.find((c) => c.name === "averages") || null;
+    }
+
+    function latestSeasonRow(averages) {
+      const arr = averages?.statistics || [];
+      if (!arr.length) return null;
+      return [...arr].sort((a, b) => (b?.season?.year || 0) - (a?.season?.year || 0))[0];
+    }
+
+    function renderSeason(averages, row) {
+      const labels = averages?.labels || [];
+      const names = averages?.displayNames || labels;
+      const stats = row?.stats || [];
+      const wanted = new Set(["GP", "MIN", "PTS", "REB", "AST", "FG%", "3P%", "FT%", "BLK", "STL", "TO"]);
+
+      const mapped = labels.map((label, i) => ({ label, name: names[i] || label, value: stats[i] }));
+      const chosen = mapped.filter((m) => wanted.has(m.label));
+      const finalStats = chosen.length ? chosen : mapped.slice(0, 12);
+
+      el.seasonChips.innerHTML = finalStats.map((s) => `
+        <div class="chip">
+          <b>${safe(s.value)}</b>
+          <span>${safe(s.label)} · ${safe(s.name)}</span>
+        </div>
+      `).join("");
+    }
+
+    async function loadSeasonAverages(athleteId, athleteName) {
+      state.selectedAthleteId = athleteId;
+      el.seasonErr.textContent = "";
+      el.seasonTitle.textContent = `${athleteName} 赛季场均加载中...`;
+      renderGames();
+      const selectedGameId = getSelectedGameId();
+      if (selectedGameId) await loadBoxscore(selectedGameId);
+
+      try {
+        const data = await getJSON(API.playerStats(athleteId), `player-${athleteId}`);
+        const averages = pickAverages(data);
+        const row = latestSeasonRow(averages);
+        if (!averages || !row) throw new Error("未找到赛季场均数据");
+
+        const season = row?.season?.displayName || row?.season?.year || "当前赛季";
+        el.seasonTitle.textContent = `${athleteName} · ${season} 场均`;
+        el.seasonMeta.textContent = `位置: ${safe(row?.position)} | 最近刷新: ${nowText()}`;
+        renderSeason(averages, row);
+      } catch (e) {
+        el.seasonErr.textContent = `球员赛季场均加载失败: ${e.message}`;
+        el.seasonMeta.textContent = "";
+        el.seasonChips.innerHTML = "";
+      }
+    }
+
+    async function selectGame(gameId) {
+      state.selectedGameByTab[state.activeTab] = gameId;
+      resetSeasonPanel();
+      renderGames();
+      await loadBoxscore(gameId);
+    }
+
+    async function switchTab(tabName) {
+      state.activeTab = tabName;
+      el.tabs.querySelectorAll(".tab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+
+      if (!getSelectedGameId()) {
+        const games = getActiveGames();
+        if (games[0]?.id) state.selectedGameByTab[tabName] = games[0].id;
+      }
+
+      resetSeasonPanel();
+      renderGames();
+
+      if (tabName === "today") {
+        const hasLive = state.todayGames.some((g) => g?.status?.type?.name === "STATUS_IN_PROGRESS");
+        el.liveTxt.textContent = hasLive ? "今日有比赛进行中" : "今日当前无进行中比赛";
+      } else if (tabName === "history") {
+        el.liveTxt.textContent = "历史比分（近30天）";
+      } else {
+        el.liveTxt.textContent = "未来赛程（14天）";
+      }
+
+      const selectedGameId = getSelectedGameId();
+      if (selectedGameId) {
+        await loadBoxscore(selectedGameId);
+      } else {
+        showNoBoxscore("当前标签暂无比赛可展示。");
+      }
+    }
+
+    async function retryFailed() {
+      const boardKey = getActiveErrorKey();
+      const selectedGameId = getSelectedGameId();
+
+      if (state.errors.has(boardKey)) {
+        await loadAllScoreboards();
+        return;
+      }
+      if (selectedGameId && state.errors.has(`summary-${selectedGameId}`)) {
+        await loadBoxscore(selectedGameId);
+        return;
+      }
+      if (state.selectedAthleteId && state.errors.has(`player-${state.selectedAthleteId}`)) {
+        const active = document.querySelector("tr.player.active");
+        const name = active?.dataset?.athleteName || "球员";
+        await loadSeasonAverages(state.selectedAthleteId, name);
+        return;
+      }
+      await loadAllScoreboards();
+    }
+
+    el.tabs.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button.tab");
+      if (!btn) return;
+      await switchTab(btn.dataset.tab);
+    });
+
+    el.refreshBtn.addEventListener("click", loadAllScoreboards);
+    el.retryBtn.addEventListener("click", retryFailed);
+
+    loadAllScoreboards();
+    setInterval(loadAllScoreboards, 30000);
+  </script>
+</body>
+
+</html>
